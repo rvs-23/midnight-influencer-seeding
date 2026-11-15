@@ -1,0 +1,33 @@
+city = "Dehradun"
+
+# Words that show someone lives or posts locally. Used by the LLM as evidence.
+local_terms = ["dehradun", "doon", "uttarakhand", "mussoorie", "rishikesh", "rajpur road"]
+
+# Instagram hashtags to scan, without the #.
+hashtags = [
+  "dehradunfoodie",
+  "doonfoodie",
+  "dehradunblogger",
+  "dehradunfood",
+  "doondiaries",
+  "dehradundiaries",
+  "uttarakhandfoodie",
+  # Nearby towns and wider-region tags: one page each on Apify's free plan, so breadth beats depth.
+  "mussoorie",
+  "mussooriediaries",
+  "rishikeshdiaries",
+  "rishikeshcafe",
+  "landour",
+  "dehradunlife",
+  "dehraduncafe",
+  "dehradunfoodblogger",
+  "doonvalley",
+  "uttarakhandblogger",
+]
+
+# Local accounts to look up directly, on top of whoever the hashtags find.
+extra_accounts = ["doonfoodtales", "cafes_of_dehradun", "foodicted.fellow"]
+
+# Uncomment to override config.toml for this city only.
+# [limits]
+# posts_per_hashtag = 20

@@ -1,0 +1,10 @@
+# First-run check: one hashtag, a handful of profiles, a few cents of credit.
+# Use it to confirm the Apify field names before spending on a full city.
+city = "Dehradun"
+local_terms = ["dehradun", "doon", "uttarakhand"]
+hashtags = ["dehradunfoodie"]
+
+[limits]
+posts_per_hashtag = 20
+max_profiles = 10
+max_run_usd = 0.25

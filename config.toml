@@ -1,0 +1,69 @@
+# Shared settings for every city. A city file (cities/<city>.toml) can
+# override any [filters] or [limits] value by repeating the table.
+
+[brand]
+name = "Midnight Binge"
+handle = "midnightbinge.in"
+# DMs from a named person get more replies than DMs from a logo.
+sign_off = "Akshit, co-founder, Midnight Binge"
+# Placeholder until the team confirms the sample pack.
+offer = "a box of our makhana in three flavours"
+deliverable = "one honest reel or post tagging @midnightbinge.in within 10 days of it arriving"
+cta = "If you'd like to try it, just reply with a delivery address"
+
+# From the Brand Strategy Document, "Tone of Voice" and "Do's and Don'ts".
+tone = """
+Playfully honest, emotionally warm, self-aware. Speak with the person, not at them.
+Short sentences, natural rhythm, soft confidence. Sensory, human words (crave, comfort, moment).
+The brand idea: everyone has a Midnight, that late-night pause when you reach for a snack.
+Never preachy, clinical, salesy or over-excited. Never sound like a diet brand or a motivational
+speaker. No cliches like "super healthy" or "guilt-free goodness". Not too casual either.
+"""
+
+# Starter list for the team to correct. Read by the LLM, checked against bio and captions.
+hard_no = [
+  "adult, sexual or obscene content",
+  "alcohol, smoking, vaping or tobacco promotion",
+  "betting, gambling, fantasy-sports or crypto promotion",
+  "hate, communal or political outrage content",
+  "creator appears to be under 18",
+  "diet, weight-loss or fitspo content that shames food",
+  "promoted a competing snack brand in recent posts",
+  "pranks, controversy or rage-bait as the main content",
+]
+competitors = [
+  "Farmley", "Mr. Makhana", "The Whole Truth", "Yoga Bar", "True Elements",
+  "Eat Better", "Too Yumm", "Happilo",
+]
+
+[filters]
+min_followers = 1000
+max_followers = 10000
+max_days_since_post = 30
+min_posts = 20
+# Bio words that mark a business, not a person. Matched as whole words, case-insensitive.
+# "kitchen" is deliberately absent: home cooks are creators we want.
+business_words = [
+  "restaurant", "cafe", "café", "bakery", "outlet", "franchise",
+  "order now", "orders open", "home delivery", "wholesale", "our store", "visit us",
+]
+# Bio words that mark a creator who only does paid work, so a barter is too cheap an offer.
+paid_only_words = [
+  "paid collab", "paid collabs only", "paid only", "no barter", "barter not",
+  "rate card", "for rates", "commercials",
+]
+# Instagram business categories that are never individual creators.
+business_categories = [
+  "Restaurant", "Cafe", "Bakery", "Food & beverage", "Grocery store",
+  "Shopping & retail", "Local business", "Hotel", "Caterer", "Food delivery service",
+]
+
+[limits]
+# Apify charges per result, so these three numbers are the cost dial.
+posts_per_hashtag = 150
+max_profiles = 500
+# Hard stop per Apify run. Dehradun's collect (~$2.73) plus enrich (~$1.30) fits the free $5.
+max_run_usd = 3.00
+
+[llm]
+model = "claude-haiku-5-5"

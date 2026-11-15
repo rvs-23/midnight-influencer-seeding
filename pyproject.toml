@@ -1,0 +1,11 @@
+[project]
+name = "midnight-influencer-seeding"
+version = "0.1.0"
+description = "Find local micro-influencers for Midnight Binge barter seeding and draft a first DM for each."
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.8.0",
+    "apify-client>=3.5.1",
+    "pydantic>=2.14.3",
+    "python-dotenv>=1.2.4",
+]
