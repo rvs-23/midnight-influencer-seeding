@@ -59,6 +59,15 @@ PROFILE_ACTOR = "apify/instagram-profile-scraper"
 PRICE_PER_RESULT = 0.0026
 # Captions are cut to this length before going to the LLM, to bound cost.
 CAPTION_CHARS = 400
+# Profiles are looked up this many at a time, and saved after each batch.
+ENRICH_BATCH = 100
+# Only these Apify fields are saved. The full output is ~80 KB a profile, mostly
+# image URLs and nested media the pipeline never reads.
+POST_FIELDS = ("id", "url", "shortCode", "type", "ownerUsername", "caption", "hashtags",
+               "mentions", "likesCount", "commentsCount", "timestamp", "locationName")
+PROFILE_FIELDS = ("id", "username", "fullName", "biography", "followersCount", "followsCount",
+                  "postsCount", "private", "verified", "isBusinessAccount",
+                  "businessCategoryName", "externalUrl", "url")
 CAPTIONS_PER_PROFILE = 12
 # A creator whose Haiku call fails or is refused this many times is skipped for good.
 MAX_TRIES = 3
@@ -171,6 +180,16 @@ def save_json(path: Path, items: list[dict]) -> None:
     path.write_text(json.dumps(items, ensure_ascii=False, indent=1))
 
 
+def slim_post(post: dict) -> dict:
+    return {k: post[k] for k in POST_FIELDS if k in post}
+
+
+def slim_profile(profile: dict) -> dict:
+    slim = {k: profile[k] for k in PROFILE_FIELDS if k in profile}
+    slim["latestPosts"] = [slim_post(p) for p in profile.get("latestPosts") or []]
+    return slim
+
+
 def run_actor(actor_id: str, run_input: dict, max_usd: float) -> tuple[list[dict], float, str]:
     """Runs an Apify actor and returns its dataset items.
 
@@ -209,12 +228,12 @@ def collect(cfg: dict, dry_run: bool) -> None:
         cfg["limits"]["max_run_usd"],
     )
     path = raw(cfg['slug'], 'posts')
-    posts = {p.get("url") or p.get("id"): p for p in load_json(path)}
+    posts = {p.get("url") or p.get("id"): slim_post(p) for p in load_json(path)}
     unusable = 0
     for item in items:
         key = item.get("url") or item.get("id")
         if key and item.get("ownerUsername"):
-            posts[key] = item
+            posts[key] = slim_post(item)
         else:
             unusable += 1
     save_json(path, list(posts.values()))
@@ -244,7 +263,7 @@ def enrich(cfg: dict, dry_run: bool) -> None:
     if not posts:
         sys.exit("No posts yet. Run collect first.")
     path = raw(cfg['slug'], 'profiles')
-    profiles = {p["username"].lower(): p for p in load_json(path)}
+    profiles = {p["username"].lower(): slim_profile(p) for p in load_json(path)}
     # Handles Apify could not return (deleted, renamed, private-blocked). Skipped
     # on later runs so the same dead lookup is not paid for every time.
     failed_path = raw(cfg['slug'], 'failed_profiles')
@@ -258,22 +277,35 @@ def enrich(cfg: dict, dry_run: bool) -> None:
     if dry_run or not todo:
         return
 
-    items, cost, status = run_actor(PROFILE_ACTOR, {"usernames": todo}, cfg["limits"]["max_run_usd"])
-    returned = set()
-    for item in items:
-        if item.get("username") and not item.get("error"):
-            profiles[item["username"].lower()] = item
-            returned.add(item["username"].lower())
-    save_json(path, list(profiles.values()))
-    # Only count misses Apify actually attempted; a cost-capped run stops early.
-    missing = set(todo) - returned if status == "SUCCEEDED" else set()
+    # Batches, so a crash or the cost cap loses at most one batch of paid lookups.
+    spent, fetched, returned, missing = 0.0, 0, set(), set()
+    for start in range(0, len(todo), ENRICH_BATCH):
+        budget = cfg["limits"]["max_run_usd"] - spent
+        if budget < 0.05:
+            log.warning("  Reached max_run_usd. Run enrich again to continue.")
+            break
+        batch = todo[start:start + ENRICH_BATCH]
+        items, cost, status = run_actor(PROFILE_ACTOR, {"usernames": batch}, budget)
+        spent += cost
+        fetched += len(items)
+        got = set()
+        for item in items:
+            if item.get("username") and not item.get("error"):
+                profiles[item["username"].lower()] = slim_profile(item)
+                got.add(item["username"].lower())
+        returned |= got
+        save_json(path, list(profiles.values()))
+        if status != "SUCCEEDED":
+            break  # a cost-capped run stops early, so its misses are not real misses
+        missing |= set(batch) - got
+        if missing:
+            save_json(failed_path, sorted(failed | missing))
     if missing:
-        save_json(failed_path, sorted(failed | missing))
         log.info(f"  {len(missing)} handles returned nothing; listed in {failed_path.relative_to(ROOT)} and skipped next time")
         log.debug(f"  missing: {sorted(missing)}")
-    log.info(f"{len(items)} profiles fetched, {len(profiles)} saved in total")
+    log.info(f"{fetched} profiles fetched for ${spent:.3f}, {len(profiles)} saved in total")
     record_run({"stage": "enrich", "city": cfg["slug"], "requested": len(todo), "fetched": len(returned),
-                "failed": len(missing), "profiles_total": len(profiles), "apify_usd": cost})
+                "failed": len(missing), "profiles_total": len(profiles), "apify_usd": spent})
 
 
 def parse_time(value: str | None) -> datetime | None:
