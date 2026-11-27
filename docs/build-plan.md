@@ -1,6 +1,6 @@
 # Midnight influencer seeding: build plan (internal)
 
-Status: built, not yet run. `../pipeline.py` exists but has not been run against live Apify or the API. Figures marked (reported) come from third-party write-ups; vendor and Meta pages could not be opened from the cloud session.
+Status: built and run on 2026-11-15 for Dehradun, Delhi, Guwahati and Shillong (64 creators kept). The README has the current behaviour; this plan is kept as the original design. Figures marked (reported) come from third-party write-ups; vendor and Meta pages could not be opened from the cloud session.
 
 Brand facts (from the website repo, `../midnightbinge-core`): Midnight Binge, flavoured makhana; Instagram `@midnightbinge.in`; 20g at ₹50 and 60g at ₹150 per flavour. The website links to Blinkit, Zepto and Amazon, but the brand is not on any e-commerce yet. They ship from Delhi and handle shipping themselves.
 

@@ -2,19 +2,27 @@
 
 Finds Instagram creators in a city with 1,000 to 10,000 followers and drafts a first DM for each. A person reviews the list and sends the DMs by hand from @midnightbinge.in. The offer is a barter: a free box of makhana for one honest reel or post.
 
-Plan: `docs/build-plan.md`. Brief the brand team saw: `docs/one-pager.md`. What creators usually charge: `influencer-rates.md`.
+Plan: `docs/build-plan.md`. Brief the brand team saw: `docs/one-pager.md`. What creators usually charge: `docs/influencer-rates.md`.
 
 ## How it works
 
-```
-hashtags ─▶ recent posts ─▶ authors' profiles ─▶ hard filters ─▶ Haiku ─▶ creators.csv
-          collect          enrich                build (free)    build (¢)
+```mermaid
+flowchart LR
+    city[/"cities/CITY.toml<br>hashtags, local terms"/] --> collect
+    collect["collect<br>Apify: recent posts per hashtag"] --> posts[("raw/posts.json")]
+    posts --> enrich["enrich<br>Apify: author profiles,<br>100 at a time"]
+    enrich --> profiles[("raw/profiles.json")]
+    profiles --> filters["build: hard filters<br>free, in code"]
+    filters --> haiku["build: Haiku<br>8 calls in parallel"]
+    haiku -->|kept| creators[("CITY_creators.csv<br>with DM draft")]
+    haiku -->|turned down| rejected[("CITY_rejected.csv")]
+    creators --> sheet["Google Sheet<br>person reviews and sends"]
 ```
 
 1. **collect:** Apify fetches recent posts for each city hashtag. On the free plan that is one page, about 20 to 25 posts per tag.
-2. **enrich:** Apify fetches each author's profile and 12 latest posts. Authors who used more city hashtags go first.
+2. **enrich:** Apify fetches each author's profile and 12 latest posts, 100 profiles at a time, saving after each batch. Authors who used more city hashtags go first.
 3. **build, filters:** code drops anyone too small, too big, inactive, private or a business. Free, and it removes most people.
-4. **build, Haiku:** for each survivor, Haiku decides whether it is a real local person with brand-safe content, picks a recent post to mention, and writes the DM in their language.
+4. **build, Haiku:** for each survivor, Haiku decides whether it is a real local person with brand-safe content, picks a detail from one of their posts, and writes the DM in their language. Eight calls run at once (`[llm] workers`). Any DM that uses a stock phrase gets a note in the `notes` column.
 
 First Dehradun run: 121 authors, 123 profiles, 12 passed the filters (86 had under 1,000 followers), 7 kept by Haiku.
 
@@ -74,7 +82,7 @@ uv run pipeline.py enrich  cities/dehradun.toml
 uv run pipeline.py build   cities/dehradun.toml
 ```
 
-Re-running is safe. `collect` adds new posts. `enrich` looks up only new authors and skips handles listed in `raw/failed_profiles.json`. `build` skips anyone already in any city's creators or rejected CSV, so Haiku is never paid twice and your edits are never overwritten.
+Re-running is safe. `collect` adds new posts. `enrich` looks up only new authors and skips handles listed in `raw/failed_profiles.json`. `build` skips anyone already in any city's creators or rejected CSV, so Haiku is never paid twice and your edits are never overwritten. It also skips anyone whose Haiku call failed 3 times (`raw/retries.json`; delete it to try them again). Run one city's `build` at a time: a second build started at the same time stops with a message.
 
 | Flag | Effect |
 |---|---|
