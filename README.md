@@ -84,6 +84,12 @@ uv run pipeline.py build   cities/dehradun.toml
 
 Re-running is safe. `collect` adds new posts. `enrich` looks up only new authors and skips handles listed in `raw/failed_profiles.json`. `build` skips anyone already in any city's creators or rejected CSV, so Haiku is never paid twice and your edits are never overwritten. It also skips anyone whose Haiku call failed 3 times (`raw/retries.json`; delete it to try them again). Run one city's `build` at a time: a second build started at the same time stops with a message.
 
+Three things to know:
+
+- `max_run_usd` in `config.toml` caps each `collect` run and the whole `enrich` stage. When `enrich` reaches it, it stops between batches; run it again to continue.
+- `raw/` keeps only the Apify fields the pipeline reads, which is about a tenth of Apify's full output. Files from older runs are trimmed the next time `enrich` or `collect` saves them.
+- `build` writes rows in the order Haiku calls finish, not ranked by `seed_hits`. Sort the Sheet if order matters.
+
 | Flag | Effect |
 |---|---|
 | `--dry-run` (collect, enrich) | Print the cost estimate and stop |
