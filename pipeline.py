@@ -25,6 +25,7 @@ import re
 import sys
 import tomllib
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -393,8 +394,12 @@ def profile_text(profile: dict) -> str:
     }, ensure_ascii=False)
 
 
-def classify(client: anthropic.Anthropic, cfg: dict, profile: dict, variant: str) -> Assessment | None:
-    """Asks the LLM to classify one creator and draft their DM. Returns None on a refusal."""
+def classify(client: anthropic.Anthropic, cfg: dict, profile: dict, variant: str) -> tuple[Assessment | None, int, int]:
+    """Asks the LLM to classify one creator and draft their DM.
+
+    Returns:
+        The assessment (None on a refusal), input tokens and output tokens.
+    """
     response = client.messages.parse(
         model=cfg["llm"]["model"],
         max_tokens=4000,
@@ -407,14 +412,8 @@ def classify(client: anthropic.Anthropic, cfg: dict, profile: dict, variant: str
     )
     u = response.usage
     log.debug(f"  {profile.get('username')}: stop={response.stop_reason} tokens in={u.input_tokens} out={u.output_tokens}")
-    classify.tokens_in += u.input_tokens
-    classify.tokens_out += u.output_tokens
-    if response.stop_reason == "refusal":
-        return None
-    return response.parsed_output
-
-
-classify.tokens_in = classify.tokens_out = 0
+    assessment = None if response.stop_reason == "refusal" else response.parsed_output
+    return assessment, u.input_tokens, u.output_tokens
 
 
 def stock_note(dm: str) -> str:
@@ -494,60 +493,74 @@ def build(cfg: dict, no_llm: bool, limit: int | None) -> None:
         log.info(f"Wrote {len(candidates)} rows to {path.relative_to(ROOT)} (no LLM, not the real output)")
         return
 
-    client = anthropic.Anthropic(api_key=secret("ANTHROPIC_API_KEY"))
+    # Extra retries because parallel calls hit rate limits sooner.
+    client = anthropic.Anthropic(api_key=secret("ANTHROPIC_API_KEY"), max_retries=5)
     out = city_dir(slug) / f"{slug}_creators.csv"
     rejected = city_dir(slug) / f"{slug}_rejected.csv"
     # Alternate A/B across runs too, so the split stays even as rows are appended.
     written = len(read_handles(f"{slug}/{slug}_creators.csv"))
-    kept = skipped = rejected_n = 0
-    for i, c in enumerate(candidates, 1):
-        variant = "AB"[(written + kept) % 2]
-        try:
-            a = classify(client, cfg, c["_profile"], variant)
-        except anthropic.AuthenticationError:
-            sys.exit("ANTHROPIC_API_KEY was rejected. Check .env.")
-        except Exception as e:  # one bad creator must not kill a paid run
-            log.warning(f"  {c['handle']}: {e.__class__.__name__}, will retry next run")
-            log.debug(f"  {c['handle']}: {e!r}")
-            skipped += 1
-            continue
-        if a is None:
-            log.warning(f"  {c['handle']}: model declined, will retry next run")
-            skipped += 1
-            continue
+    kept = skipped = rejected_n = tokens_in = tokens_out = 0
+    pool = ThreadPoolExecutor(max_workers=cfg["llm"].get("workers", 8))
+    jobs = {}
+    for n, c in enumerate(candidates):
+        variant = "AB"[(written + n) % 2]
+        jobs[pool.submit(classify, client, cfg, c["_profile"], variant)] = (c, variant)
+    try:
+        # Rows are written as each call finishes, so an interrupted run keeps
+        # everything already paid for. Sort the Sheet afterwards if order matters.
+        for i, job in enumerate(as_completed(jobs), 1):
+            c, variant = jobs[job]
+            try:
+                a, t_in, t_out = job.result()
+            except anthropic.AuthenticationError:
+                pool.shutdown(cancel_futures=True)
+                sys.exit("ANTHROPIC_API_KEY was rejected. Check .env.")
+            except Exception as e:  # one bad creator must not kill a paid run
+                log.warning(f"  {c['handle']}: {e.__class__.__name__}, will retry next run")
+                log.debug(f"  {c['handle']}: {e!r}")
+                skipped += 1
+                continue
+            tokens_in += t_in
+            tokens_out += t_out
+            if a is None:
+                log.warning(f"  {c['handle']}: model declined, will retry next run")
+                skipped += 1
+                continue
 
-        if not a.is_creator:
-            reason = "not a creator"
-        elif a.brand_safety == "reject":
-            reason = f"brand safety: {a.brand_safety_reason}"
-        elif a.city_confidence == "low":
-            reason = "not local"
-        else:
-            reason = None
-        if reason:
-            append_row(rejected, REJECTED_COLUMNS, {**c, "reason": reason})
-            rejected_n += 1
-            log.info(f"  [{i}/{len(candidates)}] {c['handle']}: rejected, {reason}")
+            if not a.is_creator:
+                reason = "not a creator"
+            elif a.brand_safety == "reject":
+                reason = f"brand safety: {a.brand_safety_reason}"
+            elif a.city_confidence == "low":
+                reason = "not local"
+            else:
+                reason = None
+            if reason:
+                append_row(rejected, REJECTED_COLUMNS, {**c, "reason": reason})
+                rejected_n += 1
+                log.info(f"  [{i}/{len(candidates)}] {c['handle']}: rejected, {reason}")
+                log.debug(f"  {c['handle']}: {a.model_dump_json()}")
+                continue
+
+            notes = "; ".join(n for n in (
+                "dm over 400 chars, trim before sending" if len(a.dm) > 400 else "",
+                stock_note(a.dm),
+            ) if n)
+            append_row(out, CREATOR_COLUMNS, {
+                **c, **a.model_dump(exclude={"dm"}),
+                "dm_variant": variant, "dm_draft": a.dm, "status": "new", "notes": notes,
+            })
+            kept += 1
             log.debug(f"  {c['handle']}: {a.model_dump_json()}")
-            continue
-
-        notes = "; ".join(n for n in (
-            "dm over 400 chars, trim before sending" if len(a.dm) > 400 else "",
-            stock_note(a.dm),
-        ) if n)
-        append_row(out, CREATOR_COLUMNS, {
-            **c, **a.model_dump(exclude={"dm"}),
-            "dm_variant": variant, "dm_draft": a.dm, "status": "new", "notes": notes,
-        })
-        kept += 1
-        log.debug(f"  {c['handle']}: {a.model_dump_json()}")
-        log.info(f"  [{i}/{len(candidates)}] {c['handle']}: kept ({a.category}, {a.city_confidence})")
+            log.info(f"  [{i}/{len(candidates)}] {c['handle']}: kept ({a.category}, {a.city_confidence})")
+    finally:
+        pool.shutdown(cancel_futures=True)
 
     log.info(f"{kept} creators added to {out.relative_to(ROOT)}, {rejected_n} rejected, {skipped} to retry")
-    log.info(f"Tokens: {classify.tokens_in} in, {classify.tokens_out} out")
+    log.info(f"Tokens: {tokens_in} in, {tokens_out} out")
     record_run({"stage": "build", "city": slug, "model": cfg["llm"]["model"], "profiles": len(profiles),
                 "candidates": len(candidates), "kept": kept, "rejected": rejected_n, "retry": skipped,
-                "tokens_in": classify.tokens_in, "tokens_out": classify.tokens_out, "dropped": dict(dropped)})
+                "tokens_in": tokens_in, "tokens_out": tokens_out, "dropped": dict(dropped)})
 
 
 def main() -> None:

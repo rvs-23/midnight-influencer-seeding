@@ -70,3 +70,5 @@ max_run_usd = 3.00
 model = "claude-haiku-5-5"
 # low keeps hidden thinking short; raise to medium if screening quality drops.
 effort = "low"
+# Haiku calls run in parallel. Lower this if the log shows many rate-limit retries.
+workers = 8
