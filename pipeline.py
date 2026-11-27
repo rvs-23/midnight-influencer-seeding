@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import fcntl
 import json
 import logging
 import os
@@ -59,6 +60,8 @@ PRICE_PER_RESULT = 0.0026
 # Captions are cut to this length before going to the LLM, to bound cost.
 CAPTION_CHARS = 400
 CAPTIONS_PER_PROFILE = 12
+# A creator whose Haiku call fails or is refused this many times is skipped for good.
+MAX_TRIES = 3
 
 CREATOR_COLUMNS = [
     "handle", "profile_url", "name", "followers", "posts", "last_post_date",
@@ -450,6 +453,16 @@ def build(cfg: dict, no_llm: bool, limit: int | None) -> None:
     profiles = load_json(raw(slug, 'profiles'))
     if not profiles:
         sys.exit("No profiles yet. Run enrich first.")
+    # Every build reads all cities' CSVs to skip known creators, so two builds at
+    # once could both keep the same person. The lock makes the second one stop.
+    DATA.mkdir(exist_ok=True)
+    lock = open(DATA / ".build.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("Another build is running. Run one city at a time.")
+    retries_path = raw(slug, 'retries')
+    tries = Counter(load_json(retries_path) or {})
     hits = seed_hits(load_json(raw(slug, 'posts')), cfg["city"]["hashtags"])
     seen = read_handles("*/*_creators.csv") | read_handles("*/*_rejected.csv")
 
@@ -459,6 +472,9 @@ def build(cfg: dict, no_llm: bool, limit: int | None) -> None:
         handle = profile["username"].lower()
         if handle in seen:
             dropped["already in a CSV"] += 1
+            continue
+        if tries[handle] >= MAX_TRIES:
+            dropped[f"failed {MAX_TRIES} Haiku calls"] += 1
             continue
         m = metrics(profile)
         reason = hard_filter(profile, m, cfg["filters"])
@@ -518,12 +534,14 @@ def build(cfg: dict, no_llm: bool, limit: int | None) -> None:
             except Exception as e:  # one bad creator must not kill a paid run
                 log.warning(f"  {c['handle']}: {e.__class__.__name__}, will retry next run")
                 log.debug(f"  {c['handle']}: {e!r}")
+                tries[c["handle"]] += 1
                 skipped += 1
                 continue
             tokens_in += t_in
             tokens_out += t_out
             if a is None:
                 log.warning(f"  {c['handle']}: model declined, will retry next run")
+                tries[c["handle"]] += 1
                 skipped += 1
                 continue
 
@@ -555,6 +573,8 @@ def build(cfg: dict, no_llm: bool, limit: int | None) -> None:
             log.info(f"  [{i}/{len(candidates)}] {c['handle']}: kept ({a.category}, {a.city_confidence})")
     finally:
         pool.shutdown(cancel_futures=True)
+        if tries:
+            save_json(retries_path, dict(tries))
 
     log.info(f"{kept} creators added to {out.relative_to(ROOT)}, {rejected_n} rejected, {skipped} to retry")
     log.info(f"Tokens: {tokens_in} in, {tokens_out} out")
