@@ -63,8 +63,12 @@ business_categories = [
 # Apify charges per result, so these three numbers are the cost dial.
 posts_per_hashtag = 150
 max_profiles = 500
-# Hard stop per Apify run. Dehradun's collect (~$2.73) plus enrich (~$1.30) fits the free $5.
+# Hard stop per collect run and per enrich stage. A 17-hashtag Dehradun run cost
+# $1.08 to collect and $0.48 to enrich, so one city fits the free $5 a month.
 max_run_usd = 3.00
+# Apify's price per result, used only for --dry-run estimates. The free plan
+# charged about $0.0026; the real charge is logged after every run.
+usd_per_result = 0.0026
 
 [llm]
 model = "claude-haiku-5-5"

@@ -54,9 +54,6 @@ log = logging.getLogger("seeding")
 
 HASHTAG_ACTOR = "apify/instagram-hashtag-scraper"
 PROFILE_ACTOR = "apify/instagram-profile-scraper"
-# Reported free-plan price per result in USD. Only used for --dry-run estimates;
-# the real cost is printed from Apify after each run.
-PRICE_PER_RESULT = 0.0026
 # Captions are cut to this length before going to the LLM, to bound cost.
 CAPTION_CHARS = 400
 # Profiles are looked up this many at a time, and saved after each batch.
@@ -218,7 +215,7 @@ def collect(cfg: dict, dry_run: bool) -> None:
     tags = cfg["city"]["hashtags"]
     per_tag = cfg["limits"]["posts_per_hashtag"]
     total = len(tags) * per_tag
-    log.info(f"{len(tags)} hashtags x {per_tag} posts = up to {total} posts, about ${total * PRICE_PER_RESULT:.2f}")
+    log.info(f"{len(tags)} hashtags x {per_tag} posts = up to {total} posts, about ${total * cfg["limits"]["usd_per_result"]:.2f}")
     if dry_run:
         return
 
@@ -273,7 +270,7 @@ def enrich(cfg: dict, dry_run: bool) -> None:
     ranked = sorted(hits, key=lambda u: len(hits[u]), reverse=True)
     wanted = [u.lower() for u in cfg["city"].get("extra_accounts", [])] + ranked
     todo = list(dict.fromkeys(u for u in wanted if u not in profiles and u not in failed))[: cfg["limits"]["max_profiles"]]
-    log.info(f"{len(todo)} new profiles to look up, about ${len(todo) * PRICE_PER_RESULT:.2f}")
+    log.info(f"{len(todo)} new profiles to look up, about ${len(todo) * cfg["limits"]["usd_per_result"]:.2f}")
     if dry_run or not todo:
         return
 
