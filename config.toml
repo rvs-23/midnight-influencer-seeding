@@ -8,8 +8,9 @@ handle = "midnightbinge.in"
 sign_off = "Akshit, co-founder, Midnight Binge"
 # Placeholder until the team confirms the sample pack.
 offer = "a box of our makhana in three flavours"
-deliverable = "one honest reel or post tagging @midnightbinge.in within 10 days of it arriving"
-cta = "If you'd like to try it, just reply with a delivery address"
+# The 10-day posting window goes in the brief sent after they say yes, not the first DM.
+deliverable = "one honest reel or post tagging @midnightbinge.in"
+cta = "ask if they want one; if yes, they reply with a delivery address"
 
 # From the Brand Strategy Document, "Tone of Voice" and "Do's and Don'ts".
 tone = """
@@ -67,3 +68,5 @@ max_run_usd = 3.00
 
 [llm]
 model = "claude-haiku-5-5"
+# low keeps hidden thinking short; raise to medium if screening quality drops.
+effort = "low"

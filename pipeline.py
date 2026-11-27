@@ -69,6 +69,15 @@ CREATOR_COLUMNS = [
 REJECTED_COLUMNS = ["handle", "profile_url", "followers", "reason"]
 PREVIEW_COLUMNS = CREATOR_COLUMNS[:9] + ["seed_hits", "source"]
 
+# Phrases that mark a DM as machine-written. The prompt forbids them, and build
+# flags any that slip through in the notes column for the person sending.
+STOCK_PHRASES = [
+    "amazing", "stunning", "love your vibe", "unforgettable", "so much energy",
+    "came across your profile", "made us hungry", "stuck with me", "caught my eye",
+    "caught our eye", "no pressure", "fancy a", "we'd love to", "hope you're doing well",
+    "everyone has a midnight", "stayed with me", "stopped me", "caught my attention",
+]
+
 VARIANTS = {
     "A": "Open with their hook, so it is obvious you actually saw their post.",
     "B": "Open with the Midnight idea, the late-night snack moment everyone has, "
@@ -88,7 +97,7 @@ class Assessment(BaseModel):
     language: Literal["Hindi", "English", "Hinglish"]
     first_name: str = Field(description="Their first name if the profile shows one, else an empty string.")
     hook: str = Field(description="One specific recent post or topic the DM can mention.")
-    dm: str = Field(description="The first message, ready to send.")
+    dm: str = Field(description="The first message, ready to send. Empty if is_creator is false or brand_safety is reject.")
 
 
 def setup_logging(stage: str, slug: str) -> Path:
@@ -357,16 +366,15 @@ Then write dm, the first message. {brand['sign_off'].split(',')[0]} sends it by 
 - Mention the hook plainly, in their terms: "your aloo tikki chaat from Paltan Bazaar", not "your amazing food content".
 - Say who we are in one plain clause: we make flavoured makhana.
 - Make the offer in your own words: {brand['offer']}, for {brand['deliverable']}.
-- End by asking whether they want it, in words they can answer with a yes: {brand['cta']}. Then a new line: "- {brand['sign_off']}"
+- End with a question they can answer with a yes ({brand['cta']}). Then a new line: "- {brand['sign_off']}"
 - Brand tone: {brand['tone'].strip()}
 
 The DM must not read as written by a machine:
-- No praise adjectives standing in for a detail: amazing, stunning, love your vibe, real stillness, unforgettable, so much energy.
-- No stock lines: I came across your profile, made us hungry, stuck with me, caught our eye, no pressure, fancy a, we'd love to, hope you're doing well.
+- Never use these, or anything like them: {', '.join(STOCK_PHRASES)}. Praise adjectives in place of a detail count too.
 - No neat contrasts like "not just a snack, it's a moment", and no lists of three.
 - Do not reuse the tone wording above as phrases. Say the Midnight idea in plain words, once at most.
 - Read it aloud in your head. If a 25-year-old wouldn't type it to a stranger, rewrite it.
-Write a dm for every creator, including ones you mark review or reject; a person decides."""
+Leave dm empty if is_creator is false or brand_safety is reject. Write it for everyone else, including review; a person decides."""
 
 
 def profile_text(profile: dict) -> str:
@@ -393,6 +401,9 @@ def classify(client: anthropic.Anthropic, cfg: dict, profile: dict, variant: str
         system=system_prompt(cfg, variant),
         messages=[{"role": "user", "content": profile_text(profile)}],
         output_format=Assessment,
+        # Haiku 5.5 thinks at medium effort by default, which was ~90% of output
+        # tokens here. Screening a bio and writing a short DM needs little of it.
+        output_config={"effort": cfg["llm"].get("effort", "low")},
     )
     u = response.usage
     log.debug(f"  {profile.get('username')}: stop={response.stop_reason} tokens in={u.input_tokens} out={u.output_tokens}")
@@ -404,6 +415,12 @@ def classify(client: anthropic.Anthropic, cfg: dict, profile: dict, variant: str
 
 
 classify.tokens_in = classify.tokens_out = 0
+
+
+def stock_note(dm: str) -> str:
+    """Returns a note naming any stock phrases in a DM, or an empty string."""
+    found = [s for s in STOCK_PHRASES if s in dm.lower()]
+    return f"rewrite stock phrases: {', '.join(found)}" if found else ""
 
 
 def read_handles(pattern: str) -> set[str]:
@@ -514,7 +531,10 @@ def build(cfg: dict, no_llm: bool, limit: int | None) -> None:
             log.debug(f"  {c['handle']}: {a.model_dump_json()}")
             continue
 
-        notes = "dm over 400 chars, trim before sending" if len(a.dm) > 400 else ""
+        notes = "; ".join(n for n in (
+            "dm over 400 chars, trim before sending" if len(a.dm) > 400 else "",
+            stock_note(a.dm),
+        ) if n)
         append_row(out, CREATOR_COLUMNS, {
             **c, **a.model_dump(exclude={"dm"}),
             "dm_variant": variant, "dm_draft": a.dm, "status": "new", "notes": notes,
