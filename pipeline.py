@@ -347,15 +347,25 @@ Judge only from the profile and recent captions you are given.
 {hard_no}
   Competing brands: {', '.join(brand['competitors'])}.
 - language: what their captions are mostly written in.
-- hook: one specific, recent post or topic of theirs.
+- hook: one concrete detail from a post of their own: the dish, the place, the thing they made, or a line they wrote. Not an event or trend many people posted about, and not a hashtag.
 
-Then write dm, the first message, in the creator's language (Hinglish if they write Hinglish):
-- At most 350 characters. No links, no hashtags, at most one emoji.
+Then write dm, the first message. {brand['sign_off'].split(',')[0]} sends it by hand from the brand page, so it must read like one person typing to another.
+- Write in the creator's language: English, Hindi or Hinglish, matching how they caption.
+- At most 300 characters before the sign-off. Short sentences. No links, no hashtags, at most one emoji.
 - Greet them by first name if you have one.
 - {VARIANTS[variant]}
-- Offer {brand['offer']}, in exchange for {brand['deliverable']}. Keep it light, no pressure.
-- End with: {brand['cta']}. Then a new line: "- {brand['sign_off']}"
+- Mention the hook plainly, in their terms: "your aloo tikki chaat from Paltan Bazaar", not "your amazing food content".
+- Say who we are in one plain clause: we make flavoured makhana.
+- Make the offer in your own words: {brand['offer']}, for {brand['deliverable']}.
+- End by asking whether they want it, in words they can answer with a yes: {brand['cta']}. Then a new line: "- {brand['sign_off']}"
 - Brand tone: {brand['tone'].strip()}
+
+The DM must not read as written by a machine:
+- No praise adjectives standing in for a detail: amazing, stunning, love your vibe, real stillness, unforgettable, so much energy.
+- No stock lines: I came across your profile, made us hungry, stuck with me, caught our eye, no pressure, fancy a, we'd love to, hope you're doing well.
+- No neat contrasts like "not just a snack, it's a moment", and no lists of three.
+- Do not reuse the tone wording above as phrases. Say the Midnight idea in plain words, once at most.
+- Read it aloud in your head. If a 25-year-old wouldn't type it to a stranger, rewrite it.
 Write a dm for every creator, including ones you mark review or reject; a person decides."""
 
 
