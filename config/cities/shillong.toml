@@ -1,0 +1,40 @@
+city = "Shillong"
+# Founder themes localized to this city, 2026-12-01.
+keywords = [
+  "Shillong Midnight cravings",
+  "Shillong Foodvlogs",
+  "Shillong Night cravings",
+  "Shillong 4pm cravings",
+  "Shillong food vlog",
+  "Shillong A day in my life",
+  "Shillong What i eat in a day",
+  "Shillong UGC",
+  "Shillong Healthy snacks",
+  "Shillong Binge eating",
+  "Shillong Snacking",
+  "Shillong Food",
+  "Shillong Healthy finds",
+  "Shillong Blinkit finds",
+]
+# Short account-search queries; content themes remain in keywords for reel discovery.
+profile_keywords = ["Shillong creator", "Shillong blogger", "Shillong lifestyle"]
+
+# Words that show someone lives or posts locally. Used by the LLM as evidence.
+local_terms = ["shillong", "meghalaya", "police bazaar", "laitumkhrah", "khasi", "northeast", "sohra", "cherrapunji"]
+
+# Local hashtag seeds, combined with keyword discovery in run-all.
+hashtags = [
+  "shillongfoodie",
+  "shillongdiaries",
+  "shillongblogger",
+  "shillongcafe",
+  "meghalayafoodie",
+  "shillongfood",
+  "shillongvlogger",
+  "shillonglifestyle",
+  "shillongminivlog",
+  "shillonglife",
+  "meghalayablogger",
+]
+
+extra_accounts = []

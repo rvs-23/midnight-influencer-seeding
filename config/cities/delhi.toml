@@ -1,0 +1,73 @@
+city = "Delhi"
+# Short account-search queries; content themes remain in keywords for reel discovery.
+profile_keywords = ["Delhi creator", "Delhi blogger", "Delhi lifestyle", "Rohini blogger", "Noida creator", "Gurgaon vlogger"]
+
+# Akshit founder keywords, received 2026-12-01. Same phrases for profiles and reels.
+keywords = [
+  "Midnight cravings",
+  "Foodvlogs",
+  "Night cravings",
+  "4pm cravings",
+  "Delhi food vlog",
+  "A day in my life",
+  "What i eat in a day",
+  "UGC",
+  "Healthy snacks",
+  "Binge eating",
+  "Snacking",
+  "Food",
+  "Healthy finds",
+  "Blinkit finds",
+]
+
+# Words that show someone lives or posts locally. Used by the LLM as evidence.
+local_terms = ["delhi", "dilli", "ncr", "new delhi", "gurgaon", "gurugram", "noida",
+               "hauz khas", "connaught place", "cp", "lajpat nagar", "saket", "chandni chowk", "majnu ka tilla"]
+
+# City-wide tags are full of brands and agencies; neighbourhood tags find people.
+hashtags = [
+  "delhivlogger",
+  "delhilifestyle",
+  "delhiminivlog",
+  "northdelhivlogger",
+  "northdelhilifestyle",
+  "northdelhiminivlog",
+  "rohinivlogger",
+  "rohinilifestyle",
+  "rohiniminivlog",
+  "pitampuravlogger",
+  "pitampuralifestyle",
+  "pitampuraminivlog",
+  "gurgaonvlogger",
+  "gurgaonlifestyle",
+  "gurgaonminivlog",
+  "noidavlogger",
+  "noidalifestyle",
+  "noidaminivlog",
+  "ghaziabadvlogger",
+  "ghaziabadlifestyle",
+  "ghaziabadminivlog",
+  "faridabadvlogger",
+  "faridabadlifestyle",
+  "faridabadminivlog",
+
+  "delhifoodie",
+  "delhifoodblogger",
+  "delhistreetfood",
+  "delhidiaries",
+  "delhiblogger",
+  "dillifoodie",
+  "hauzkhas",
+  "cpdelhi",
+  "majnukatilla",
+  "chandnichowkfood",
+  "gurgaonfoodie",
+  "noidafoodie",
+]
+
+# Local accounts to look up directly, on top of whoever the hashtags find.
+extra_accounts = []
+
+# Active trial: both profile and reel search from the founder keyword list.
+[discovery]
+source = "keywords"

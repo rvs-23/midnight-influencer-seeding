@@ -3,8 +3,12 @@
 city = "Dehradun"
 local_terms = ["dehradun", "doon", "uttarakhand"]
 hashtags = ["dehradunfoodie"]
+keywords = [] # Add phrases here to enable keyword discovery.
+
+extra_accounts = []
 
 [limits]
+results_per_keyword = 20
 posts_per_hashtag = 20
 max_profiles = 10
 max_run_usd = 0.25

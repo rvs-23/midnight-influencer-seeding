@@ -1,0 +1,54 @@
+city = "Dehradun"
+# Short account-search queries; content themes remain in keywords for reel discovery.
+profile_keywords = ["Dehradun creator", "Dehradun blogger", "Dehradun lifestyle", "Doon blogger", "Mussoorie vlogger", "Rishikesh creator"]
+
+# Founder-aligned keyword phrases, used for both profile and reel searches.
+keywords = ["Dehradun vlogger", "Dehradun lifestyle", "Dehradun day in my life", "Dehradun what I eat in a day", "Doon vlogger", "Doon lifestyle", "Doon day in my life", "Doon what I eat in a day", "Mussoorie vlogger", "Mussoorie lifestyle", "Mussoorie day in my life", "Mussoorie what I eat in a day", "Landour vlogger", "Landour lifestyle", "Landour day in my life", "Landour what I eat in a day", "Rishikesh vlogger", "Rishikesh lifestyle", "Rishikesh day in my life", "Rishikesh what I eat in a day"]
+
+# Words that show someone lives or posts locally. Used by the LLM as evidence.
+local_terms = ["dehradun", "doon", "uttarakhand", "mussoorie", "rishikesh", "rajpur road"]
+
+# Instagram hashtags to scan, without the #.
+hashtags = [
+  "dehradunvlogger",
+  "dehradunlifestyle",
+  "dehradunminivlog",
+  "doonvlogger",
+  "doonlifestyle",
+  "doonminivlog",
+  "mussoorievlogger",
+  "mussoorielifestyle",
+  "mussoorieminivlog",
+  "landourvlogger",
+  "landourlifestyle",
+  "landourminivlog",
+  "rishikeshvlogger",
+  "rishikeshlifestyle",
+  "rishikeshminivlog",
+
+  "dehradunfoodie",
+  "doonfoodie",
+  "dehradunblogger",
+  "dehradunfood",
+  "doondiaries",
+  "dehradundiaries",
+  "uttarakhandfoodie",
+  # Nearby towns and wider-region tags: one page each on Apify's free plan, so breadth beats depth.
+  "mussoorie",
+  "mussooriediaries",
+  "rishikeshdiaries",
+  "rishikeshcafe",
+  "landour",
+  "dehradunlife",
+  "dehraduncafe",
+  "dehradunfoodblogger",
+  "doonvalley",
+  "uttarakhandblogger",
+]
+
+# Local accounts to look up directly, on top of whoever the hashtags find.
+extra_accounts = ["doonfoodtales", "cafes_of_dehradun", "foodicted.fellow"]
+
+# Uncomment to override config.toml for this city only.
+# [limits]
+# posts_per_hashtag = 20

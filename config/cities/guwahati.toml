@@ -1,0 +1,40 @@
+city = "Guwahati"
+# Founder themes localized to this city, 2026-12-01.
+keywords = [
+  "Guwahati Midnight cravings",
+  "Guwahati Foodvlogs",
+  "Guwahati Night cravings",
+  "Guwahati 4pm cravings",
+  "Guwahati food vlog",
+  "Guwahati A day in my life",
+  "Guwahati What i eat in a day",
+  "Guwahati UGC",
+  "Guwahati Healthy snacks",
+  "Guwahati Binge eating",
+  "Guwahati Snacking",
+  "Guwahati Food",
+  "Guwahati Healthy finds",
+  "Guwahati Blinkit finds",
+]
+# Short account-search queries; content themes remain in keywords for reel discovery.
+profile_keywords = ["Guwahati creator", "Guwahati blogger", "Guwahati lifestyle"]
+
+# Words that show someone lives or posts locally. Used by the LLM as evidence.
+local_terms = ["guwahati", "assam", "ghy", "dispur", "paltan bazaar", "zoo road", "beltola", "brahmaputra", "northeast"]
+
+# Local hashtag seeds, combined with keyword discovery in run-all.
+hashtags = [
+  "guwahatifoodie",
+  "guwahatidiaries",
+  "guwahatiblogger",
+  "guwahatifood",
+  "assamfoodie",
+  "guwahaticafe",
+  "guwahativlogger",
+  "guwahatilifestyle",
+  "guwahatiminivlog",
+  "guwahatireels",
+  "assamvlogger",
+]
+
+extra_accounts = []

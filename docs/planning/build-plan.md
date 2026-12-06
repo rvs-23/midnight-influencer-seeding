@@ -49,7 +49,7 @@ seeds (hashtags, locations)
 
 ### 4.1 Seeds
 
-Per-city config file, for example `cities/dehradun.toml`:
+Per-city config file, for example `config/cities/dehradun.toml`:
 
 - Hashtags: `dehradunfoodie`, `doonfoodie`, `dehradunblogger`, `dehradunfood`, `doondiaries`, `dehradundiaries`, `uttarakhandfoodie`
 - Known local accounts to expand from: `doonfoodtales`, `cafes_of_dehradun`, `foodicted.fellow`
