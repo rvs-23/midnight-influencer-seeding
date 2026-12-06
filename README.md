@@ -6,7 +6,7 @@ The founder's current requirements are in [the original PDF](docs/requirements/C
 
 ## Find the files
 
-Open **iCloud Drive → midnight-influencer-seeding → data → results** in Finder.
+Open `data/results/` in the project folder.
 
 - **Delhi:** `data/results/delhi/delhi_creators.csv` — 24 shortlisted profiles, 23 DM drafts.
 - **Dehradun:** `data/results/dehradun/dehradun_creators.csv` — 15 shortlisted profiles, 13 DM drafts.
