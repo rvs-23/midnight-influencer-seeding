@@ -4,3 +4,5 @@ data/
 __pycache__/
 .DS_Store
 logs/
+docs/organization/
+scripts/export_ontology_pdf.ts
