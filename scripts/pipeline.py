@@ -24,13 +24,13 @@ import logging
 import os
 import re
 import sys
-from statistics import median
 import tomllib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from pathlib import Path
+from statistics import median
 from typing import Literal
 
 import anthropic
@@ -41,6 +41,7 @@ from pydantic import BaseModel, Field
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 RESULTS = DATA / "results"
+LOGS = ROOT / "logs"
 
 
 def city_dir(slug: str) -> Path:
@@ -49,8 +50,9 @@ def city_dir(slug: str) -> Path:
 
 
 def raw(slug: str, name: str) -> Path:
+    """data/raw/<city>/<name>.json."""
     return DATA / "raw" / slug / f"{name}.json"
-LOGS = ROOT / "logs"
+
 
 log = logging.getLogger("seeding")
 
@@ -71,6 +73,7 @@ CREATOR_COLUMNS = [
 ]
 REJECTED_COLUMNS = ["handle", "profile_url", "followers", "reason"]
 PREVIEW_COLUMNS = CREATOR_COLUMNS[:9] + ["seed_hits", "source", "notes"]
+
 
 class Assessment(BaseModel):
     """What the LLM returns for one creator."""
@@ -323,8 +326,6 @@ def collect(cfg: dict, dry_run: bool, source: str | None = None, keywords_file: 
     by_mode = discovery_queries(cfg, source, keywords_file)
     queries = list(dict.fromkeys(q for values in by_mode.values() for q in values))
     per_query = cfg["limits"]["results_per_keyword"]
-    if not 1 <= per_query <= 250:
-        sys.exit("results_per_keyword must be between 1 and 250.")
     spent = collect_hashtags(cfg, dry_run) if source in ("hashtags", "all") else 0.0
     modes = list(by_mode)
     path = raw(cfg['slug'], 'discoveries')

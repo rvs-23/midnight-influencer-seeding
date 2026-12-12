@@ -123,7 +123,7 @@ def queue(city: str, cfg: dict, index: dict) -> list[dict]:
         if p.hard_filter(profile, metrics, cfg['filters']):
             continue
         reason = rejected.get(handle, '')
-        bio = f"{profile.get('fullName', '')} {profile.get('biography', '')}".lower()
+        bio = f"{profile.get('fullName') or ''} {profile.get('biography') or ''}".lower()
         locality = p.has_word(bio, cfg['city'].get('local_terms', []))
         if reason.startswith(('not a creator', 'brand safety:')):
             continue
@@ -286,8 +286,8 @@ def gemini(parts: list[dict], cfg: dict) -> tuple[MediaAssessment, str]:
     key = p.secret(settings['api_key_env'])
     prompt = cfg['prompts']['media']['system']+'\nReturn exactly this JSON schema:\n'+json.dumps(MediaAssessment.model_json_schema())
     body = {'systemInstruction': {'parts': [{'text': prompt}]}, 'contents': [{'role': 'user', 'parts': parts}],
-            'generationConfig': {'temperature': 0, 'responseMimeType': 'application/json', 'maxOutputTokens': 8192}}
-    body['generationConfig']['maxOutputTokens'] = settings['max_output_tokens']
+            'generationConfig': {'temperature': 0, 'responseMimeType': 'application/json',
+                                 'maxOutputTokens': settings['max_output_tokens']}}
     last_error = None
     for model in [settings['model'], *settings['fallback_models']]:
         for attempt in range(settings['provider_retries']+1):
@@ -345,7 +345,8 @@ def analyze(row: dict, cfg: dict, index: dict, refresh: bool) -> dict:
             path, duration = clip(reel, settings)
             data = path.read_bytes()
             if total_bytes+len(data) > settings['max_inline_mb']*1024*1024:
-                errors.append('inline_size_limit'); continue
+                errors.append('inline_size_limit')
+                continue
             total_bytes += len(data)
             durations[reel['url']] = duration
             hashes.append(hashlib.sha256(data).hexdigest())
@@ -401,7 +402,7 @@ def review(cities: list[str], limit: int, refresh: bool) -> None:
         workers = cfg['media_review']['workers']
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for start in range(0, len(rows), workers):
-                results = list(pool.map(lambda row: analyze(row, cfg, index, refresh), rows[start:start+workers]))
+                results = list(pool.map(lambda row, cfg=cfg: analyze(row, cfg, index, refresh), rows[start:start+workers]))
                 paused = False
                 for result in results:
                     if result['handle'] in existing:
@@ -539,10 +540,14 @@ if __name__ == '__main__':
         parser.error('Unknown city')
     if args.command == 'review':
         p.secret(config()['media_review']['api_key_env'])
-    if args.command == 'prepare': prepare(cities)
-    elif args.command == 'fetch': fetch(cities, args.limit, args.refresh)
+    if args.command == 'prepare':
+        prepare(cities)
+    elif args.command == 'fetch':
+        fetch(cities, args.limit, args.refresh)
     elif args.command == 'review':
         review(cities, args.limit, args.refresh)
         report(cities)
-    elif args.command == 'report': report(cities)
-    else: expand_seeds(cities, args.provisional_seeds, args.add_discovered)
+    elif args.command == 'report':
+        report(cities)
+    else:
+        expand_seeds(cities, args.provisional_seeds, args.add_discovered)
