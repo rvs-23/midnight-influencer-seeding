@@ -2,7 +2,7 @@
 
 Find local Instagram creators for Midnight Binge, screen them for a gifting/barter collaboration, and draft a first DM. People review the candidates and send messages manually from `@midnightbinge.in`.
 
-The founder's current requirements are in [the original PDF](docs/requirements/Creator%20Data%201%20-%20Creator%20Parameters.pdf) and [the implementation notes](docs/requirements/creator-parameters.md). Defaults target lifestyle/vlog creators with **at least 5K followers** and recent activity. Four-week consistency is checked where the returned history supports it, otherwise flagged for manual review. The original founder brief specified 6K; the user lowered the active minimum to 5K on 2026-12-01. The former 10K trial ceiling has been removed; `filters.max_followers = 0` means no upper ceiling.
+The founder's current requirements are in [the original PDF](docs/requirements/Creator%20Data%201%20-%20Creator%20Parameters.pdf) and [the implementation notes](docs/requirements/creator-parameters.md). Defaults target lifestyle/vlog creators with **at least 5K followers** and recent activity. Four-week consistency is checked where the returned history supports it, otherwise flagged for manual review. The original founder brief specified 6K; the minimum was lowered to 5K on 2026-12-01. The former 10K trial ceiling has been removed; `filters.max_followers = 0` means no upper ceiling.
 
 ## Find the files
 
@@ -24,19 +24,21 @@ midnight-influencer-seeding/
 ├── config/
 │   ├── config.toml              # Shared brand, filter, model and budget settings
 │   ├── cities/                  # City hashtags, keywords and overrides
-│   └── keywords/                # Optional text lists for experiments
+│   ├── keywords/                # Optional text lists for experiments
+│   └── seeds/                   # Founder-approved seed creators
 ├── scripts/
 │   ├── pipeline.py              # Collect, enrich, screen and compare
+│   ├── review_creators.py       # Video/audio evidence review and seed expansion
 │   └── export_results.py        # Combine saved outputs without API calls
 ├── tests/                       # Offline regression tests
 ├── docs/
-│   ├── organization/            # Ontology diagrams and source review
+│   ├── organization/            # Operations ontology (local only, Git-ignored)
 │   ├── requirements/            # Founder PDF and current implementation notes
 │   ├── planning/                # Original build plan and one-pager
 │   ├── research/                # Creator rate research
 │   └── reviews/                 # Code review notes
 ├── data/
-│   ├── organization-model/       # Private operations sources, extracts and transcript
+│   ├── organization-model/      # Private operations sources, extracts and transcript
 │   ├── results/
 │   │   ├── delhi/               # delhi_creators.csv and supporting CSVs
 │   │   ├── dehradun/            # dehradun_creators.csv and supporting CSVs
@@ -59,13 +61,7 @@ midnight-influencer-seeding/
 
 ## Organization ontology
 
-The frozen v14 design covers Production, Procurement, Dispatch and Shared records. The Starter follows the Excel trackers. The Full Design explains the additional records.
-
-- [Frozen ontology](docs/organization/Midnight%20Operations%20-%20Ontology%20Design.md)
-- [Source review and decisions](docs/organization/source-review.md)
-- [PDF export instructions](docs/organization/brand/README.md)
-
-The Markdown and the plain and branded PDFs are in `docs/organization/`. Operations sources and extracts are in `data/organization-model/`. Designer assets are in `data/brand/`.
+The brand's operations ontology (design Markdown, PDFs, source review and the operations sheet) lives in `docs/organization/` on the local machine only; it is Git-ignored and not part of this repository. Its sources and extracts are in `data/organization-model/`, designer assets in `data/brand/`.
 
 ## Setup
 
@@ -306,6 +302,6 @@ For approved seed expansion, either add explicit approvals to `config/seeds/appr
 uv run python -m unittest discover -s tests -v
 ```
 
-Tests include media evidence grounding, timestamps, missing data, locality/language gates, cache reuse, seed approvals, output-path migration, exporter paths and deduplication across source CSVs versus generated exports. Tests use temporary data and mocked APIs; no paid services are called. They also verify uncapped actor calls, full batched enrichment and all-city screening without a candidate limit. They cover discovery modes, source attribution, budgets, resumable searches, refreshes, keyword-only enrichment/build, founder filters, cross-city rejection handling and central settings. A CLI keyword dry run has also been checked. Live Apify tests on 2026-12-01 verified both keyword profile and reel results. Complete user-search profiles are now cached, avoiding redundant enrichment. Successful searches with some unavailable handles are checkpointed; searches with no usable results due to malformed output remain retryable.
+Tests use temporary data and mocked APIs; no paid services are called. They cover discovery modes, source attribution, budgets, resumable searches and refreshes, batched enrichment, founder filters, cross-city rejection handling, central settings, media evidence grounding, locality/language gates, cache reuse, seed approvals and exporter deduplication. Live Apify runs on 2026-12-01 verified keyword profile and reel results.
 
-[Build plan](docs/planning/build-plan.md) and [the original one-pager](docs/planning/one-pager.md) are historical; their 1K minimum, food-first scope and example numbers do not describe current settings. [Creator rate notes](docs/research/influencer-rates.md) are background research. [Review notes](docs/reviews/code-review.md) record the two issues fixed in this update.
+[Build plan](docs/planning/build-plan.md) and [the original one-pager](docs/planning/one-pager.md) are historical; their 1K minimum, food-first scope and example numbers do not describe current settings. [Creator rate notes](docs/research/influencer-rates.md) are background research. [Review notes](docs/reviews/code-review.md) record the two correctness fixes from the 2026-11-30 review.
